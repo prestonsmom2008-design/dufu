@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Converse with Du Fu</title>
+    <!-- 加载 Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 加载字体: 增加了一些更具书卷气的字体 -->
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Serif+SC:wght@400;700&family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- 全局与背景 --- */
+        html, body {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            background-color: #f0eee5; /* 更自然的陈旧纸色 */
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            font-family: 'Cormorant Garamond', serif;
+            color: #2b2b2b;
+            overflow: hidden;
+        }
+
+        /* 宣纸噪点纹理 */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("https://www.transparenttextures.com/patterns/rice-paper-3.png");
+            opacity: 0.7;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        /* 主容器：增加书籍般的立体感 */
+        .main-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 50px rgba(0,0,0,0.08) inset;
+            box-sizing: border-box;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.4), rgba(255,254,249,0.8));
+            position: relative;
+            height: 100%;
+            max-width: 100%;
+        }
+
+        /* --- 头部设计 --- */
+        header {
+            background-color: #1a1a1a;
+            color: #e5e5e5;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 4px solid #333; /* 实线更显厚重 */
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 20;
+        }
+        
+        .header-seal {
+            position: absolute;
+            right: 24px;
+            top: 18px;
+            width: 36px;
+            height: 36px;
+            border: 2px solid #8E354A;
+            color: #8E354A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            transform: rotate(8deg);
+            font-family: 'Noto Serif SC', serif;
+            background-color: rgba(255,255,255,0.1);
+            border-radius: 4px; /* 稍微圆角 */
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            display: none;
+        }
+        @media (min-width: 640px) { .header-seal { display: flex; } }
+
+        /* --- 聊天区域 --- */
+        #chat-display {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            scroll-behavior: smooth;
+        }
+
+        /* 隐藏滚动条但保留功能 */
+        #chat-display::-webkit-scrollbar { width: 6px; }
+        #chat-display::-webkit-scrollbar-track { background: transparent; }
+        #chat-display::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 3px; }
+
+        /* --- 特效动画：更明显的水墨晕开 --- */
+        .ink-reveal-enter {
+            opacity: 0;
+            transform: translateY(20px) scale(0.9); /* 开始时更小更低 */
+            filter: blur(12px); /* 更强的模糊 */
+            animation: inkSpread 1.2s cubic-bezier(0.25, 1, 0.5, 1) forwards; /* 动画时间稍长，更柔和 */
+        }
+
+        @keyframes inkSpread {
+            0% { 
+                opacity: 0; 
+                transform: translateY(20px) scale(0.9); 
+                filter: blur(12px);
+            }
+            100% { 
+                opacity: 1; 
+                transform: translateY(0) scale(1); 
+                filter: blur(0);
+            }
+        }
+
+        .message-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 20px;
+        }
+
+        .avatar-circle {
+            width: 52px; height: 52px;
+            border-radius: 50%;
+            border: 2px solid #8c8c8c;
+            background-color: #f5f5f4;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.15);
+            transition: transform 0.5s ease;
+        }
+        
+        .avatar-inner {
+            width: 100%; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700;
+            line-height: 1.1;
+            border-radius: 50%;
+        }
+
+        /* 思考时的呼吸动画 */
+        .breathing-avatar {
+            animation: breathe 3s infinite ease-in-out;
+            border-color: #8E354A;
+        }
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+            50% { transform: scale(1.05); box-shadow: 0 8px 15px rgba(142, 53, 74, 0.2); }
+        }
+
+        .bubble {
+            background-color: #fffcf5; /* 暖白 */
+            border: 1px solid #e0ded5;
+            padding: 22px 28px;
+            border-radius: 4px; /* 更方正，像信纸 */
+            box-shadow: 2px 3px 10px rgba(0,0,0,0.06);
+            max-width: 75%;
+            font-size: 1.3rem; /* 字体稍大 */
+            line-height: 1.8;
+            font-family: 'IM Fell English SC', serif; /* 使用更古朴的字体 */
+            position: relative;
+            color: #222;
+            text-shadow: 0 0 1px rgba(0,0,0,0.1); /* 轻微文字阴影增加质感 */
+        }
+        
+        /* 气泡装饰线 */
+        .bubble::after {
+            content: "";
+            position: absolute;
+            top: 4px; bottom: 4px; left: 4px; right: 4px;
+            border: 1px solid rgba(0,0,0,0.05);
+            pointer-events: none;
+        }
+
+        /* 思考时的云雾背景 */
+        .mist-bg {
+            background: linear-gradient(120deg, #fffcf5 0%, #f0eee5 50%, #fffcf5 100%);
+            background-size: 200% 200%;
+            animation: mistFlow 4s ease infinite;
+        }
+        @keyframes mistFlow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .bubble-user {
+            background-color: #2b2b2b; /* 墨色 */
+            color: #f0f0f0;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            font-family: 'Cormorant Garamond', serif;
+            font-style: italic;
+            font-size: 1.2rem;
+        }
+        .bubble-user::after { border-color: rgba(255,255,255,0.1); }
+
+        /* 逐行显现特效 */
+        .writing-line {
+            opacity: 0;
+            transform: translateY(5px);
+            animation: lineFadeIn 0.8s ease forwards;
+        }
+        @keyframes lineFadeIn {
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 朗读按钮优化 */
+        .audio-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #8E354A;
+            padding: 12px 0 4px 0;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            font-size: 0.95rem;
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            transition: all 0.3s;
+            border-top: 1px solid rgba(142, 53, 74, 0.1);
+            width: 100%;
+            opacity: 0.8;
+        }
+        .audio-btn:hover { opacity: 1; transform: translateX(2px); }
+        .audio-btn svg { margin-right: 8px; }
+        
+        /* 播放时的律动 */
+        .audio-playing svg {
+            animation: audioPulse 1s infinite;
+        }
+        @keyframes audioPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- 底部输入区 --- */
+        footer {
+            padding: 25px 40px;
+            border-top: 1px solid #d1cfc7;
+            background-color: #f7f5ef;
+            z-index: 20;
+            box-shadow: 0 -4px 15px rgba(0,0,0,0.03);
+        }
+
+        textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 18px;
+            border: 1px solid #c2c0b8;
+            border-radius: 2px;
+            background-color: #fff;
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.15rem;
+            resize: none;
+            outline: none;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+        }
+        textarea:focus { 
+            border-color: #555; 
+            box-shadow: 0 0 0 1px #555;
+            background-color: #fffcf8;
+        }
+
+        /* 按钮组 */
+        .btn-submit {
+            background-color: #2b2b2b;
+            color: #f4f1e8;
+            border: 1px solid #000;
+            padding: 12px 32px;
+            font-family: 'Cinzel', serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 2px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+        .btn-submit:hover { 
+            background-color: #404040; 
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+        }
+        .btn-submit:disabled { opacity: 0.6; cursor: wait; transform: none; }
+
+        .mic-btn {
+            background: #fff;
+            color: #555;
+            border: 1px solid #ccc;
+            width: 48px; height: 48px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .mic-btn:hover { background: #f0f0f0; border-color: #999; }
+        .mic-active {
+            background-color: #fff0f0 !important;
+            color: #8E354A !important;
+            border-color: #8E354A !important;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(142, 53, 74, 0.4); }
+            70% { box-shadow: 0 0 0 8px rgba(142, 53, 74, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(142, 53, 74, 0); }
+        }
+
+        /* --- 动画工具 --- */
+        .hidden { display: none !important; }
+        
+        /* 思考点 */
+        .ink-dot {
+            width: 6px; height: 6px;
+            background-color: #555;
+            border-radius: 50%;
+            display: inline-block;
+            margin: 0 2px;
+            animation: inkDotBounce 1.4s infinite ease-in-out both;
+        }
+        .ink-dot:nth-child(1) { animation-delay: -0.32s; }
+        .ink-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes inkDotBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.5; }
+            40% { transform: scale(1.5); opacity: 1; }
+        }
+        
+        #loading-text {
+            display: inline-block;
+            min-width: 220px;
+            transition: opacity 0.5s ease;
+            font-style: italic;
+            color: #666;
+            font-family: 'Cormorant Garamond', serif;
+        }
+        .text-fade-out { opacity: 0 !important; }
+
+        .title-font { font-family: 'Cinzel', serif; }
+        .chinese-font { font-family: 'Noto Serif SC', serif; }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        
+        <header>
+            <h1 style="margin: 0; font-size: 2.2rem; letter-spacing: 4px; font-weight: 400;" class="title-font">Converse with Du Fu</h1>
+            <p style="margin: 10px 0 0; color: #999; font-size: 0.9rem; font-style: italic; letter-spacing: 1.5px;">The Sage of Poetry · Tang Dynasty</p>
+            <div class="header-seal">诗圣</div>
+        </header>
+
+        <div id="chat-display">
+            
+            <!-- 杜甫开场白 -->
+            <div class="message-row ink-reveal-enter">
+                <div class="avatar-circle">
+                    <div class="avatar-inner" style="background-color: #e6e4dc;">
+                        <span class="chinese-font" style="color: #333; font-size: 1.2rem;">杜<br>甫</span>
+                    </div>
+                </div>
+                <div class="bubble">
+                    <!-- 移除了引号 -->
+                    <p style="margin: 0;">
+                        Greetings, traveler from a future age. I am Du Fu. Though a thousand years separate us, the heart of poetry bridges all distances. What burdens or questions do you carry?
+                    </p>
+                    <button id="intro-audio-btn" class="audio-btn" onclick="speakText(this, 'Greetings, traveler from a future age. I am Du Fu. Though a thousand years separate us, the heart of poetry bridges all distances. What burdens or questions do you carry?')">
+                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                        Listen to Du Fu
+                    </button>
+                </div>
+            </div>
+
+            <!-- 思考/加载动画区 (添加 mist-bg 流动背景) -->
+            <div id="loading-indicator" class="message-row hidden">
+                 <div class="avatar-circle breathing-avatar">
+                    <div class="avatar-inner" style="background-color: #e6e4dc;">
+                        <span class="chinese-font" style="color: #333;">杜<br>甫</span>
+                    </div>
+                </div>
+                <div class="bubble mist-bg" style="display: flex; align-items: center; padding: 15px 24px; min-height: 24px; background-color: rgba(255,255,255,0.7);">
+                    <span id="loading-text">Pondering...</span>
+                    <div style="margin-left: auto; display: flex;">
+                        <div class="ink-dot"></div>
+                        <div class="ink-dot"></div>
+                        <div class="ink-dot"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <footer>
+            <div style="max-width: 900px; margin: 0 auto;">
+                <div style="font-size: 0.75rem; font-weight: 700; color: #8E354A; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; display:flex; align-items:center;" class="title-font">
+                    <span style="display:inline-block; width: 8px; height: 8px; background:#8E354A; transform: rotate(45deg); margin-right:10px;"></span>
+                    Inquire of the Sage
+                </div>
+                
+                <textarea 
+                    id="question-input" 
+                    rows="2" 
+                    placeholder="Describe your thoughts or ask about poetry..."
+                ></textarea>
+                
+                <div style="display: flex; justify-content: flex-end; align-items: center;">
+                    <button id="mic-btn" class="mic-btn" onclick="toggleRecording()" title="Speak to Du Fu">
+                        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                            <line x1="12" y1="19" x2="12" y2="23"></line>
+                            <line x1="8" y1="23" x2="16" y2="23"></line>
+                        </svg>
+                    </button>
+
+                    <button onclick="submitQuestion()" id="submit-btn" class="btn-submit">
+                        <span>Present Query</span>
+                        <svg style="width: 18px; height: 18px; margin-left: 10px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        // 移除了开头和结尾的引号
+        const INTRO_TEXT = "Greetings, traveler from a future age. I am Du Fu. Though a thousand years separate us, the heart of poetry bridges all distances. What burdens or questions do you carry?";
+        
+        const DU_FU_RESPONSE = `My life was full of ups and downs, and the transformation of my poetic style was shaped by my life experiences and the changes of the times. <br><br>
+        In my early years, I longed to enter officialdom and contribute to the Tang Dynasty. Back then, the Tang Dynasty was prosperous, and I was full of hope—naturally, my poems were filled with lofty aspirations and ambition. For example, my description of Mount Tai in <em>'Wang Yue'</em> (Viewing Yue Mountain) fully reflects my high-spirited demeanor.<br><br>
+        However, after the outbreak of the Anshi Rebellion, the country was torn apart, and the people were displaced. I also wandered around, enduring all the hardships of life. Faced with the decline of the country and the suffering of the people, my heart was filled with sorrow and helplessness, and my poetic style became profound, depressed, and rhythmic. Works such as <em>'Chun Wang'</em> (Spring View) and <em>'Deng Gao'</em> (Ascending a Height) are full of my worries about the fate of the country and emotions about the frustrations of life.<br><br>
+        Poetry always embodies the poet's feelings. What you should feel from my poems is not a fixed style, but rather the patriotic sentiment expressed in them.`;
+
+        const chatDisplay = document.getElementById('chat-display');
+        const inputField = document.getElementById('question-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        const loadingTextSpan = document.getElementById('loading-text');
+
+        // --- 语音识别 ---
+        let recognition;
+        let isRecording = false;
+
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = function() {
+                isRecording = true;
+                micBtn.classList.add('mic-active');
+                inputField.placeholder = "Listening...";
+            };
+
+            recognition.onend = function() {
+                isRecording = false;
+                micBtn.classList.remove('mic-active');
+                inputField.placeholder = "Describe your thoughts or ask about poetry...";
+            };
+
+            recognition.onresult = function(event) {
+                const transcript = event.results[0][0].transcript;
+                inputField.value = transcript;
+            };
+
+            recognition.onerror = function(event) {
+                console.error("Speech recognition error", event.error);
+                isRecording = false;
+                micBtn.classList.remove('mic-active');
+                inputField.placeholder = "Error accessing microphone.";
+            };
+        } else {
+            micBtn.style.display = 'none';
+        }
+
+        function toggleRecording() {
+            if (!recognition) { alert("Your browser does not support speech recognition."); return; }
+            if (isRecording) { recognition.stop(); } else { recognition.start(); }
+        }
+
+        // --- TTS 逻辑 ---
+        let voices = [];
+        let currentUtterance = null; // 跟踪当前发声对象
+
+        function loadVoices() {
+            voices = window.speechSynthesis.getVoices();
+            if (voices.length > 0 && !window.hasIntroPlayed) {
+                 trySpeakIntro();
+            }
+        }
+
+        if ('speechSynthesis' in window) {
+            loadVoices();
+            window.speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        function trySpeakIntro() {
+            setTimeout(() => {
+                const btn = document.getElementById('intro-audio-btn');
+                speakText(btn, INTRO_TEXT);
+                window.hasIntroPlayed = true;
+            }, 800);
+        }
+
+        function stripHtml(html) {
+           let tmp = document.createElement("DIV");
+           tmp.innerHTML = html;
+           return tmp.textContent || tmp.innerText || "";
+        }
+
+        function speakText(btnElement, text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                
+                // 移除其他按钮的 active 状态
+                document.querySelectorAll('.audio-btn').forEach(b => b.classList.remove('audio-playing'));
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US'; 
+                utterance.rate = 0.8; 
+                utterance.pitch = 0.65; 
+
+                // 语音结束时移除动画
+                utterance.onend = function() {
+                    if(btnElement) btnElement.classList.remove('audio-playing');
+                };
+
+                let preferredVoice = voices.find(v => v.name.toLowerCase().includes('male') && v.lang.includes('en'));
+                if (!preferredVoice) preferredVoice = voices.find(v => (v.name.includes('David') || v.name.includes('Daniel')) && v.lang.includes('en'));
+                if (!preferredVoice) preferredVoice = voices.find(v => v.lang.includes('en') && !v.name.toLowerCase().includes('female'));
+                
+                if (preferredVoice) { utterance.voice = preferredVoice; }
+
+                // 激活当前按钮的动画
+                if(btnElement) btnElement.classList.add('audio-playing');
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function fadeTextTo(newText, delay = 0) {
+            setTimeout(() => {
+                loadingTextSpan.classList.add('text-fade-out');
+                setTimeout(() => {
+                    loadingTextSpan.innerText = newText;
+                    loadingTextSpan.classList.remove('text-fade-out');
+                }, 400); 
+            }, delay);
+        }
+
+        function submitQuestion() {
+            const userText = inputField.value.trim();
+            if (!userText) return;
+
+            // 禁用 UI
+            inputField.disabled = true;
+            submitBtn.disabled = true;
+            micBtn.disabled = true;
+            submitBtn.style.opacity = '0.7';
+            const btnSpan = submitBtn.querySelector('span');
+            btnSpan.innerText = 'Reflecting...';
+
+            appendUserMessage(userText);
+            scrollToBottom();
+
+            // 思考过程开始
+            loadingIndicator.classList.remove('hidden');
+            loadingTextSpan.innerText = "Straightening robes..."; // 初始状态：正衣冠
+            scrollToBottom();
+
+            // 优化的思考步骤：更具画面感
+            fadeTextTo("Grinding the ink slowly...", 1500); // 研墨
+            fadeTextTo("Gazing at the moon, recalling Chang'an...", 3000); // 望月忆长安
+            fadeTextTo("Sighing over the autumn winds...", 4500); // 叹秋风
+            fadeTextTo("Wielding the brush to compose...", 6000); // 挥毫
+
+            // 显示结果 (7.5秒后，给足时间营造氛围)
+            setTimeout(() => {
+                loadingIndicator.classList.add('hidden');
+                setTimeout(() => { loadingTextSpan.innerText = "Pondering..."; }, 500);
+
+                const cleanText = stripHtml(DU_FU_RESPONSE);
+                appendDuFuMessage(DU_FU_RESPONSE, cleanText);
+                scrollToBottom();
+                
+                // 自动播放最新回复，并找到那个按钮添加动画
+                setTimeout(() => {
+                    const lastBtn = document.querySelector('#chat-display .message-row:last-child .audio-btn');
+                    speakText(lastBtn, cleanText);
+                }, 800);
+
+                // 恢复 UI
+                inputField.disabled = false;
+                submitBtn.disabled = false;
+                micBtn.disabled = false;
+                btnSpan.innerText = 'Present Query';
+                submitBtn.style.opacity = '1';
+                inputField.value = '';
+                inputField.focus();
+            }, 7500);
+        }
+
+        function appendUserMessage(text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = "message-row ink-reveal-enter"; // 添加水墨显现特效
+            msgDiv.style.justifyContent = "flex-end";
+            
+            msgDiv.innerHTML = `
+                <div class="bubble bubble-user">
+                    ${escapeHtml(text)}
+                </div>
+                <div class="avatar-circle" style="border-color: #8E354A;">
+                    <div class="avatar-inner" style="background-color: #8E354A; color: white; font-family: serif;">
+                        You
+                    </div>
+                </div>
+            `;
+            chatDisplay.insertBefore(msgDiv, loadingIndicator);
+        }
+
+        function appendDuFuMessage(htmlContent, cleanText) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = "message-row ink-reveal-enter"; // 添加水墨显现特效
+            const safeText = cleanText.replace(/[\r\n]+/g, ' ').replace(/'/g, "\\'");
+            
+            // 分割段落实现逐段显现
+            const parts = htmlContent.split('<br><br>');
+            let contentHTML = '';
+            
+            parts.forEach((part, index) => {
+                // 每一段延迟 0.4秒 显示
+                contentHTML += `<div class="writing-line" style="animation-delay: ${index * 0.4}s">${part}</div>`;
+                if(index < parts.length - 1) contentHTML += '<br>';
+            });
+
+            msgDiv.innerHTML = `
+                <div class="avatar-circle">
+                    <div class="avatar-inner" style="background-color: #e6e4dc;">
+                        <span class="chinese-font" style="color: #333; font-size: 1.2rem;">杜<br>甫</span>
+                    </div>
+                </div>
+                <div class="bubble">
+                    ${contentHTML}
+                    <button class="audio-btn" onclick="speakText(this, '${safeText}')">
+                        <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>
+                        Listen to Du Fu
+                    </button>
+                </div>
+            `;
+            chatDisplay.insertBefore(msgDiv, loadingIndicator);
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => {
+                chatDisplay.scrollTop = chatDisplay.scrollHeight;
+            }, 50);
+        }
+
+        function escapeHtml(text) {
+            const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+
+        inputField.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                submitQuestion();
+            }
+        });
+    </script>
+</body>
+</html>
